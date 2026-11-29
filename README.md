@@ -95,4 +95,4 @@ I hope to expand this concept with more challenges covering other areas of Physi
 
 **Built with curiosity, physics and a little bit of code.** ⚛️
 
-*Developed by Pariton Langpoklakpam*
+© 2026 Pariton Langpoklakpam. All rights reserved. Created for the Embarko Student Challenge.
