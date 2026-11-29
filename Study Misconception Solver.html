@@ -1,0 +1,1834 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Study Misconception Solver</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --background: #0b0d10;
+            --card: #14171c;
+            --surface: #191e25;
+            --simulation: #0f1318;
+            --border: #242932;
+            --text: #f2f4f7;
+            --muted: #9aa4b2;
+            --teal: #19c6b0;
+            --amber: #ffb020;
+        }
+
+        body {
+            min-height: 100vh;
+            font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+            background: radial-gradient(ellipse at 50% 0%, #182027 0%, var(--background) 55%);
+            color: var(--text);
+        }
+
+        .container {
+            width: 100%;
+            min-height: 100vh;
+            padding: 32px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .experiment-card {
+            width: min(100%, 1080px);
+            padding: 32px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+        }
+
+        .logo-mark {
+            position: relative;
+            width: 30px;
+            height: 25px;
+            flex-shrink: 0;
+        }
+
+        .logo-circle {
+            position: absolute;
+            top: 3px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+        }
+
+        .logo-amber {
+            left: 0;
+            background: var(--amber);
+        }
+
+        .logo-teal {
+            right: 0;
+            background: var(--teal);
+            opacity: 0.95;
+        }
+
+        .brand-label {
+            margin-bottom: 3px;
+            color: var(--teal);
+            font-size: 11px;
+            letter-spacing: 0.12em;
+        }
+
+        h1 {
+            font-size: 28px;
+            font-weight: 600;
+            letter-spacing: -0.7px;
+        }
+
+        .score-pill {
+            padding: 9px 14px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 30px;
+            color: var(--muted);
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        .score-pill strong {
+            color: var(--teal);
+            font-weight: 600;
+        }
+
+        .progress-section {
+            margin-bottom: 28px;
+        }
+
+        .progress-text {
+            margin-bottom: 10px;
+            color: var(--muted);
+            font-size: 13px;
+            letter-spacing: 0.03em;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 4px;
+            overflow: hidden;
+            background: #292f38;
+            border-radius: 10px;
+        }
+
+        .progress-fill {
+            width: 0%;
+            height: 100%;
+            background: var(--teal);
+            border-radius: 10px;
+            transition: width 0.3s;
+        }
+
+        .game-layout {
+            display: grid;
+            grid-template-columns: 58fr 42fr;
+            gap: 32px;
+            align-items: start;
+        }
+
+        .simulation-column {
+            min-width: 0;
+        }
+
+        .simulation-area {
+            position: relative;
+            width: 100%;
+            height: 400px;
+            overflow: hidden;
+            background-color: var(--simulation);
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+            background-size: 32px 32px;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            touch-action: none;
+            user-select: none;
+        }
+
+        .simulation-placeholder {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 85%;
+            transform: translate(-50%, -50%);
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.6;
+            text-align: center;
+        }
+
+        .simulation-placeholder.hidden {
+            display: none;
+        }
+
+        .simulation-content {
+            position: absolute;
+            inset: 0;
+            display: none;
+        }
+
+        .simulation-content.active {
+            display: block;
+        }
+
+        .simulation-label {
+            position: absolute;
+            top: 70px;
+            left: 0;
+            width: 100%;
+            color: var(--muted);
+            font-size: 11px;
+            letter-spacing: 0.08em;
+            text-align: center;
+            text-transform: uppercase;
+        }
+
+        .readout {
+            position: absolute;
+            top: 14px;
+            min-width: 100px;
+            padding: 9px 11px;
+            background: rgba(20, 23, 28, 0.9);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--muted);
+            font-size: 11px;
+            line-height: 1.5;
+            z-index: 5;
+        }
+
+        .readout-left {
+            left: 14px;
+        }
+
+        .readout-right {
+            right: 14px;
+            text-align: right;
+        }
+
+        .readout strong {
+            display: block;
+            color: var(--text);
+            font-size: 14px;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .ground-line {
+            position: absolute;
+            bottom: 55px;
+            left: 7%;
+            width: 86%;
+            height: 1px;
+            background: #58636e;
+        }
+
+        .drop-ball {
+            position: absolute;
+            top: 0;
+            border-radius: 50%;
+            transform: translate(-50%, 0);
+        }
+
+        .heavy-ball {
+            top: 115px;
+            width: 62px;
+            height: 62px;
+            background: var(--amber);
+        }
+
+        .light-ball {
+            top: 145px;
+            width: 32px;
+            height: 32px;
+            background: #a7b8c9;
+        }
+
+        .object-label {
+            position: absolute;
+            top: -24px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: var(--muted);
+            font-size: 10px;
+            white-space: nowrap;
+        }
+
+        .drop-caption {
+            position: absolute;
+            bottom: 24px;
+            left: 0;
+            width: 100%;
+            color: var(--teal);
+            font-size: 12px;
+            text-align: center;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .motion-ball {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            width: 25px;
+            height: 25px;
+            transform: translate(-50%, 0);
+            border-radius: 50%;
+            background: var(--teal);
+        }
+
+        .motion-path {
+            position: absolute;
+            top: 110px;
+            left: 50%;
+            width: 1px;
+            height: 180px;
+            transform: translateX(-50%);
+            border-left: 1px dashed rgba(25, 198, 176, 0.25);
+        }
+
+        .motion-ground {
+            position: absolute;
+            bottom: 55px;
+            left: 15%;
+            width: 70%;
+            height: 1px;
+            background: #58636e;
+        }
+
+        .motion-center-line {
+            position: absolute;
+            top: 50%;
+            left: 10%;
+            width: 80%;
+            height: 1px;
+            border-top: 1px dashed rgba(255, 255, 255, 0.12);
+        }
+
+        .pendulum-container {
+            position: absolute;
+            top: 105px;
+            width: 50%;
+            height: 180px;
+        }
+
+        .pendulum-left {
+            left: 0;
+        }
+
+        .pendulum-right {
+            right: 0;
+        }
+
+        .pendulum-title {
+            position: absolute;
+            top: -12px;
+            left: 0;
+            width: 100%;
+            color: var(--muted);
+            font-size: 11px;
+            text-align: center;
+        }
+
+        .pendulum-pivot {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            width: 8px;
+            height: 8px;
+            transform: translateX(-50%);
+            border-radius: 50%;
+            background: #aab4bf;
+        }
+
+        .pendulum-string {
+            position: absolute;
+            top: 4px;
+            left: 50%;
+            width: 2px;
+            height: 135px;
+            transform-origin: top center;
+            background: #8b98a6;
+        }
+
+        .pendulum-bob {
+            position: absolute;
+            bottom: -17px;
+            left: 50%;
+            width: 34px;
+            height: 34px;
+            transform: translateX(-50%);
+            border-radius: 50%;
+            background: var(--amber);
+        }
+
+        .pendulum-light .pendulum-bob {
+            width: 19px;
+            height: 19px;
+            bottom: -9px;
+            background: #a7b8c9;
+        }
+
+        .pendulum-base {
+            position: absolute;
+            bottom: 40px;
+            left: 10%;
+            width: 80%;
+            height: 1px;
+            background: #58636e;
+        }
+
+        .simulation-footer {
+            position: absolute;
+            bottom: 17px;
+            left: 0;
+            width: 100%;
+            color: var(--muted);
+            font-size: 11px;
+            text-align: center;
+        }
+
+        .replay-row {
+            min-height: 42px;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+        }
+
+        .replay-button {
+            min-height: 40px;
+            padding: 7px 12px;
+            background: transparent;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--muted);
+            font-size: 12px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .replay-button:hover {
+            border-color: var(--teal);
+            color: var(--teal);
+        }
+
+        .replay-button.hidden {
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .question-column {
+            min-width: 0;
+        }
+
+        .section-label {
+            margin-bottom: 13px;
+            color: var(--muted);
+            font-size: 13px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .question-text {
+            margin-bottom: 23px;
+            font-size: 22px;
+            font-weight: 600;
+            line-height: 1.45;
+            letter-spacing: -0.4px;
+        }
+
+        .answer-options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .answer-button {
+            width: 100%;
+            min-height: 56px;
+            padding: 10px 13px;
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: var(--text);
+            font-family: inherit;
+            font-size: 14px;
+            text-align: left;
+            cursor: pointer;
+            transition: border-color 0.2s, background 0.2s, opacity 0.2s;
+        }
+
+        .answer-button:hover:not(:disabled) {
+            border-color: #59636e;
+        }
+
+        .answer-button:disabled {
+            cursor: default;
+        }
+
+        .answer-button.selected {
+            background: rgba(25, 198, 176, 0.055);
+            border: 1.5px solid var(--teal);
+        }
+
+        .answer-button.correct {
+            border: 1.5px solid var(--teal);
+        }
+
+        .answer-button.wrong {
+            border: 1.5px solid var(--amber);
+        }
+
+        .answer-button.faded {
+            opacity: 0.5;
+        }
+
+        .answer-letter {
+            width: 29px;
+            height: 29px;
+            flex-shrink: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #252b33;
+            border-radius: 50%;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .answer-text {
+            flex: 1;
+            line-height: 1.4;
+        }
+
+        .answer-badge {
+            flex-shrink: 0;
+            color: var(--muted);
+            font-size: 10px;
+        }
+
+        .answer-button.correct .answer-badge {
+            color: var(--teal);
+        }
+
+        .answer-button.wrong .answer-badge {
+            color: var(--amber);
+        }
+
+        .action-area {
+            margin-top: 20px;
+        }
+
+        button {
+            font-family: inherit;
+        }
+
+        .primary-button {
+            width: 100%;
+            min-height: 52px;
+            padding: 12px 18px;
+            background: var(--teal);
+            border: 1px solid var(--teal);
+            border-radius: 12px;
+            color: #071411;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s, opacity 0.2s;
+        }
+
+        .primary-button:hover:not(:disabled) {
+            background: #39d9c5;
+        }
+
+        .primary-button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .primary-button.hidden {
+            display: none;
+        }
+
+        .secondary-button {
+            min-height: 48px;
+            padding: 11px 18px;
+            background: transparent;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: var(--muted);
+            font-size: 13px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .secondary-button:hover {
+            border-color: var(--teal);
+            color: var(--teal);
+        }
+
+        .explanation {
+            margin-top: 26px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border);
+            animation: revealExplanation 0.3s ease-out;
+        }
+
+        .explanation.hidden {
+            display: none;
+        }
+
+        .explanation-row {
+            padding: 0 0 15px;
+            margin-bottom: 15px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .explanation-label {
+            margin-bottom: 7px;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+        }
+
+        .explanation-label.believed {
+            color: var(--amber);
+        }
+
+        .explanation-label.truth {
+            color: var(--teal);
+        }
+
+        .explanation-text {
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .takeaway {
+            color: var(--text);
+            font-size: 14px;
+            font-weight: 600;
+            line-height: 1.6;
+        }
+
+        @keyframes revealExplanation {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .final-screen {
+            display: none;
+            width: min(100%, 520px);
+            margin: 0 auto;
+            padding: 35px 10px;
+        }
+
+        .final-screen.active {
+            display: block;
+            animation: revealExplanation 0.3s ease-out;
+        }
+
+        .final-label {
+            margin-bottom: 15px;
+            color: var(--teal);
+            font-size: 12px;
+            letter-spacing: 0.12em;
+            text-align: center;
+        }
+
+        .final-screen h2 {
+            margin-bottom: 12px;
+            font-size: 32px;
+            font-weight: 600;
+            line-height: 1.3;
+            letter-spacing: -0.8px;
+            text-align: center;
+        }
+
+        .final-score-title {
+            margin-bottom: 35px;
+            color: var(--teal);
+            font-size: 18px;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .result-list {
+            margin-bottom: 30px;
+            border-top: 1px solid var(--border);
+        }
+
+        .result-row {
+            min-height: 62px;
+            padding: 12px 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            border-bottom: 1px solid var(--border);
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .result-row strong {
+            flex-shrink: 0;
+            font-size: 18px;
+        }
+
+        .result-row .correct-mark {
+            color: var(--teal);
+        }
+
+        .result-row .wrong-mark {
+            color: var(--amber);
+        }
+
+        .final-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--teal);
+            outline-offset: 2px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @media (max-width: 900px) {
+            .container {
+                min-height: 100vh;
+                padding: 16px;
+                align-items: flex-start;
+            }
+
+            .experiment-card {
+                padding: 22px;
+            }
+
+            .game-layout {
+                grid-template-columns: 1fr;
+                gap: 24px;
+            }
+
+            .simulation-area {
+                height: 300px;
+            }
+
+            .simulation-label {
+                top: 65px;
+            }
+
+            .question-text {
+                font-size: 21px;
+            }
+
+            .action-area {
+                position: sticky;
+                bottom: 0;
+                z-index: 10;
+                margin: 18px -22px -22px;
+                padding: 12px 22px;
+                background: var(--card);
+                border-top: 1px solid var(--border);
+            }
+
+            .explanation {
+                margin-top: 24px;
+            }
+
+            .final-screen {
+                padding: 25px 5px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 12px;
+            }
+
+            .experiment-card {
+                padding: 18px;
+            }
+
+            .header {
+                gap: 8px;
+                margin-bottom: 22px;
+            }
+
+            h1 {
+                font-size: 22px;
+                letter-spacing: -0.5px;
+            }
+
+            .brand {
+                gap: 9px;
+            }
+
+            .score-pill {
+                padding: 8px 10px;
+                font-size: 11px;
+            }
+
+            .simulation-area {
+                height: 300px;
+            }
+
+            .question-text {
+                font-size: 20px;
+            }
+
+            .action-area {
+                margin-right: -18px;
+                margin-left: -18px;
+                margin-bottom: -18px;
+                padding-right: 18px;
+                padding-left: 18px;
+            }
+
+            .readout {
+                min-width: 85px;
+                padding: 7px 9px;
+                font-size: 10px;
+            }
+
+            .readout strong {
+                font-size: 13px;
+            }
+
+            .pendulum-container {
+                top: 95px;
+            }
+
+            .pendulum-string {
+                height: 115px;
+            }
+
+            .pendulum-base {
+                bottom: 55px;
+            }
+
+            .final-screen h2 {
+                font-size: 27px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation: none !important;
+                transition: none !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="container">
+
+        <div class="experiment-card">
+
+            <div class="header">
+
+                <div class="brand">
+
+                    <div class="logo-mark">
+                        <span class="logo-circle logo-amber"></span>
+                        <span class="logo-circle logo-teal"></span>
+                    </div>
+
+                    <div>
+                        <div class="brand-label">STUDY</div>
+                        <h1>Misconception Solver</h1>
+                    </div>
+
+                </div>
+
+                <div class="score-pill">
+                    Score <strong id="scoreValue">0/3</strong>
+                </div>
+
+            </div>
+
+            <div id="gameScreen">
+
+                <div class="progress-section">
+
+                    <div class="progress-text" id="progressText">
+                        Myth 1 of 3
+                    </div>
+
+                    <div class="progress-track">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+
+                </div>
+
+                <div class="game-layout" id="gameLayout">
+
+                    <div class="simulation-column">
+
+                        <div class="simulation-area" id="simulationArea">
+
+                            <div class="readout readout-left" id="readoutLeft">
+                                <span id="readoutLeftLabel">STATUS</span>
+                                <strong id="readoutLeftValue">Awaiting</strong>
+                            </div>
+
+                            <div class="readout readout-right" id="readoutRight">
+                                <span id="readoutRightLabel">RESULT</span>
+                                <strong id="readoutRightValue">Locked</strong>
+                            </div>
+
+                            <div class="simulation-placeholder" id="simulationPlaceholder">
+                                Lock in your answer to see what happens
+                            </div>
+
+                            <div class="simulation-content" id="simulationContent">
+
+                                <div class="simulation-label" id="simulationLabel"></div>
+
+                                <div id="simulationElements"></div>
+
+                            </div>
+
+                        </div>
+
+                        <div class="replay-row">
+                            <button class="replay-button hidden" id="replayButton">
+                                Replay simulation
+                            </button>
+                        </div>
+
+                    </div>
+
+                    <div class="question-column">
+
+                        <div class="section-label">Test your understanding</div>
+
+                        <div class="question-text" id="questionText"></div>
+
+                        <div class="answer-options" id="answerOptions"></div>
+
+                        <div class="action-area">
+
+                            <button class="primary-button" id="primaryButton" disabled>
+                                Lock in answer
+                            </button>
+
+                        </div>
+
+                        <div class="explanation hidden" id="explanation" aria-live="polite">
+
+                            <div class="explanation-row">
+
+                                <div class="explanation-label believed">
+                                    What you believed
+                                </div>
+
+                                <div class="explanation-text" id="believedText"></div>
+
+                            </div>
+
+                            <div class="explanation-row">
+
+                                <div class="explanation-label truth">
+                                    What is true
+                                </div>
+
+                                <div class="explanation-text" id="truthText"></div>
+
+                            </div>
+
+                            <div class="takeaway" id="takeawayText"></div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="final-screen" id="finalScreen">
+
+                <div class="final-label">YOUR RESULT</div>
+
+                <h2 id="finalHeading"></h2>
+
+                <div class="final-score-title" id="finalScoreTitle"></div>
+
+                <div class="result-list" id="resultList"></div>
+
+                <div class="final-actions">
+
+                    <button class="primary-button" id="downloadButton">
+                        Download result card
+                    </button>
+
+                    <button class="secondary-button" id="playAgainButton">
+                        Play again
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <script>
+        const simulationArea = document.getElementById("simulationArea");
+        const simulationPlaceholder = document.getElementById("simulationPlaceholder");
+        const simulationContent = document.getElementById("simulationContent");
+        const simulationElements = document.getElementById("simulationElements");
+        const simulationLabel = document.getElementById("simulationLabel");
+
+        const readoutLeftLabel = document.getElementById("readoutLeftLabel");
+        const readoutLeftValue = document.getElementById("readoutLeftValue");
+        const readoutRightLabel = document.getElementById("readoutRightLabel");
+        const readoutRightValue = document.getElementById("readoutRightValue");
+
+        const progressText = document.getElementById("progressText");
+        const progressFill = document.getElementById("progressFill");
+        const scoreValue = document.getElementById("scoreValue");
+
+        const questionText = document.getElementById("questionText");
+        const answerOptions = document.getElementById("answerOptions");
+
+        const primaryButton = document.getElementById("primaryButton");
+        const replayButton = document.getElementById("replayButton");
+
+        const explanation = document.getElementById("explanation");
+        const believedText = document.getElementById("believedText");
+        const truthText = document.getElementById("truthText");
+        const takeawayText = document.getElementById("takeawayText");
+
+        const gameScreen = document.getElementById("gameScreen");
+        const finalScreen = document.getElementById("finalScreen");
+
+        const finalHeading = document.getElementById("finalHeading");
+        const finalScoreTitle = document.getElementById("finalScoreTitle");
+        const resultList = document.getElementById("resultList");
+
+        const downloadButton = document.getElementById("downloadButton");
+        const playAgainButton = document.getElementById("playAgainButton");
+
+        const myths = [
+            {
+                id: 1,
+                question: "A heavy ball and a light ball are dropped together. Which lands first?",
+                options: [
+                    "Heavy ball",
+                    "Light ball",
+                    "Same time"
+                ],
+                correctIndex: 2,
+                believed: "A heavier object seems like it should fall faster because it has more mass.",
+                truth: "In the absence of air resistance, both objects experience the same gravitational acceleration of approximately 9.8 m/s².",
+                takeaway: "Mass does not determine the acceleration of free fall.",
+                simulation: "startDropSimulation"
+            },
+            {
+                id: 2,
+                question: "A ball is thrown straight up. At the very top, what is its acceleration?",
+                options: [
+                    "Zero",
+                    "Upward",
+                    "Downward 9.8 m/s²"
+                ],
+                correctIndex: 2,
+                believed: "At the highest point, the ball momentarily stops. It is easy to mistake zero velocity for zero acceleration.",
+                truth: "Gravity continues acting downward even when the ball's velocity becomes zero. Its acceleration remains -9.8 m/s² throughout its flight.",
+                takeaway: "Zero velocity does not mean zero acceleration.",
+                simulation: "startVerticalSimulation"
+            },
+            {
+                id: 3,
+                question: "A heavy and a light pendulum have the same length. Which swings faster?",
+                options: [
+                    "Heavy",
+                    "Light",
+                    "Same"
+                ],
+                correctIndex: 2,
+                believed: "A heavier pendulum might seem to have more force pulling it down and therefore swing faster.",
+                truth: "For small oscillations, the period is T = 2π√(L/g). The mass of the bob does not appear in the formula.",
+                takeaway: "For equal lengths and small angles, pendulum period is independent of mass.",
+                simulation: "startPendulumSimulation"
+            }
+        ];
+
+        let currentMyth = 0;
+        let selectedAnswer = -1;
+        let score = 0;
+        let isLocked = false;
+        let simulationComplete = false;
+        let animationFrame = null;
+        let simulationStart = 0;
+        let resizeTimeout = null;
+        let simulationRun = 0;
+        let lastResults = [];
+
+        function initializeGame() {
+            cancelAnimationFrame(animationFrame);
+
+            currentMyth = 0;
+            selectedAnswer = -1;
+            score = 0;
+            isLocked = false;
+            simulationComplete = false;
+            lastResults = [];
+
+            gameScreen.classList.remove("hidden");
+            finalScreen.classList.remove("active");
+
+            scoreValue.textContent = "0/3";
+
+            showMyth();
+        }
+
+        function showMyth() {
+            cancelAnimationFrame(animationFrame);
+
+            simulationRun++;
+
+            selectedAnswer = -1;
+            isLocked = false;
+            simulationComplete = false;
+
+            const myth = myths[currentMyth];
+
+            progressText.textContent =
+                `Myth ${currentMyth + 1} of ${myths.length}`;
+
+            progressFill.style.width =
+                `${(currentMyth / myths.length) * 100}%`;
+
+            scoreValue.textContent = `${score}/3`;
+
+            questionText.textContent = myth.question;
+
+            simulationPlaceholder.classList.remove("hidden");
+            simulationContent.classList.remove("active");
+
+            simulationElements.innerHTML = "";
+
+            simulationLabel.textContent = "";
+
+            readoutLeftLabel.textContent = "STATUS";
+            readoutLeftValue.textContent = "Awaiting";
+
+            readoutRightLabel.textContent = "RESULT";
+            readoutRightValue.textContent = "Locked";
+
+            replayButton.classList.add("hidden");
+
+            explanation.classList.add("hidden");
+
+            primaryButton.textContent = "Lock in answer";
+            primaryButton.disabled = true;
+
+            answerOptions.innerHTML = "";
+
+            myth.options.forEach(function(option, index) {
+                const button = document.createElement("button");
+
+                button.className = "answer-button";
+                button.type = "button";
+
+                const letter = document.createElement("span");
+                letter.className = "answer-letter";
+                letter.textContent = String.fromCharCode(65 + index);
+
+                const text = document.createElement("span");
+                text.className = "answer-text";
+                text.textContent = option;
+
+                const badge = document.createElement("span");
+                badge.className = "answer-badge";
+
+                button.appendChild(letter);
+                button.appendChild(text);
+                button.appendChild(badge);
+
+                button.addEventListener("click", function() {
+                    selectAnswer(index);
+                });
+
+                answerOptions.appendChild(button);
+            });
+        }
+
+        function selectAnswer(index) {
+            if (isLocked || index < 0 || index >= 3) return;
+
+            selectedAnswer = index;
+
+            const buttons = answerOptions.querySelectorAll(".answer-button");
+
+            buttons.forEach(function(button, buttonIndex) {
+                button.classList.toggle("selected", buttonIndex === index);
+            });
+
+            primaryButton.disabled = false;
+        }
+
+        function lockAnswer() {
+            if (selectedAnswer === -1 || isLocked) return;
+
+            isLocked = true;
+
+            const myth = myths[currentMyth];
+
+            const buttons = answerOptions.querySelectorAll(".answer-button");
+
+            buttons.forEach(function(button, index) {
+                button.disabled = true;
+
+                const badge = button.querySelector(".answer-badge");
+
+                if (index === myth.correctIndex) {
+                    button.classList.add("correct");
+                    button.classList.remove("selected");
+                    badge.textContent = "True";
+                } else if (index === selectedAnswer) {
+                    button.classList.add("wrong");
+                    button.classList.remove("selected");
+                    badge.textContent = "Your answer";
+                } else {
+                    button.classList.add("faded");
+                    button.classList.remove("selected");
+                }
+            });
+
+            const isCorrect = selectedAnswer === myth.correctIndex;
+
+            if (isCorrect) {
+                score++;
+            }
+
+            lastResults.push({
+                id: myth.id,
+                question: myth.question,
+                correct: isCorrect
+            });
+
+            updateScore();
+
+            primaryButton.disabled = true;
+
+            startSimulation();
+        }
+
+        function updateScore() {
+            scoreValue.textContent = `${score}/3`;
+
+            progressFill.style.width =
+                `${((currentMyth + 1) / myths.length) * 100}%`;
+        }
+
+        function startSimulation() {
+            cancelAnimationFrame(animationFrame);
+
+            simulationRun++;
+
+            const currentRun = simulationRun;
+            const myth = myths[currentMyth];
+
+            simulationPlaceholder.classList.add("hidden");
+            simulationContent.classList.add("active");
+
+            simulationElements.innerHTML = "";
+
+            replayButton.classList.add("hidden");
+
+            explanation.classList.add("hidden");
+
+            const simulationFunctions = {
+                startDropSimulation: startDropSimulation,
+                startVerticalSimulation: startVerticalSimulation,
+                startPendulumSimulation: startPendulumSimulation
+            };
+
+            simulationFunctions[myth.simulation](currentRun);
+        }
+
+        function startDropSimulation(currentRun) {
+            simulationLabel.style.top = "";
+            simulationLabel.textContent =
+                "FREE FALL · NO AIR RESISTANCE";
+
+            simulationElements.innerHTML = `
+                <div class="ground-line"></div>
+
+                <div class="drop-ball heavy-ball" id="heavyBall">
+                    <span class="object-label">HEAVY</span>
+                </div>
+
+                <div class="drop-ball light-ball" id="lightBall">
+                    <span class="object-label">LIGHT</span>
+                </div>
+
+                <div class="drop-caption" id="dropCaption">
+                    Both objects land simultaneously
+                </div>
+            `;
+
+            const heavyBall = document.getElementById("heavyBall");
+            const lightBall = document.getElementById("lightBall");
+            const dropCaption = document.getElementById("dropCaption");
+
+            const width = simulationArea.clientWidth;
+            const height = simulationArea.clientHeight;
+
+            const heavyX = width * 0.32;
+            const lightX = width * 0.68;
+
+            const startY = 115;
+            const endY = height - 117;
+
+            const duration = 2500;
+
+            simulationStart = performance.now();
+
+            function animateDrop(timestamp) {
+                if (currentRun !== simulationRun) return;
+
+                const elapsed = timestamp - simulationStart;
+
+                const progress = Math.min(elapsed / duration, 1);
+
+                const displacement =
+                    (endY - startY) * progress * progress;
+
+                const speed = 9.8 * (progress * 2.5);
+
+                heavyBall.style.transform =
+                    `translate(-50%, ${displacement}px)`;
+
+                lightBall.style.transform =
+                    `translate(-50%, ${displacement}px)`;
+
+                readoutLeftLabel.textContent = "TIME";
+                readoutLeftValue.textContent =
+                    `${(progress * 2.5).toFixed(2)} s`;
+
+                readoutRightLabel.textContent = "SPEED";
+                readoutRightValue.textContent =
+                    `${speed.toFixed(1)} m/s`;
+
+                if (progress < 1) {
+                    animationFrame = requestAnimationFrame(animateDrop);
+                } else {
+                    dropCaption.style.opacity = "1";
+
+                    finishSimulation(currentRun);
+                }
+            }
+
+            heavyBall.style.left = `${heavyX}px`;
+            lightBall.style.left = `${lightX}px`;
+
+            animationFrame = requestAnimationFrame(animateDrop);
+        }
+
+        function startVerticalSimulation(currentRun) {
+            simulationLabel.style.top = "";
+            simulationLabel.textContent =
+                "VERTICAL MOTION · UPWARD POSITIVE";
+
+            simulationElements.innerHTML = `
+                <div class="motion-path"></div>
+                <div class="motion-center-line"></div>
+                <div class="motion-ground"></div>
+
+                <div class="motion-ball" id="motionBall"></div>
+            `;
+
+            const motionBall = document.getElementById("motionBall");
+
+            const width = simulationArea.clientWidth;
+            const height = simulationArea.clientHeight;
+
+            const centerX = width / 2;
+            const bottomY = height - 70;
+
+            const initialVelocity = 19.6;
+            const gravity = 9.8;
+            const totalTime = 4;
+            const duration = 6500;
+            const maxHeight = Math.min(155, height * 0.52);
+
+            simulationStart = performance.now();
+
+            function animateVertical(timestamp) {
+                if (currentRun !== simulationRun) return;
+
+                const elapsed = timestamp - simulationStart;
+
+                const progress = Math.min(elapsed / duration, 1);
+
+                const time = progress * totalTime;
+
+                const velocity = initialVelocity - gravity * time;
+
+                const displacement =
+                    initialVelocity * time - 0.5 * gravity * time * time;
+
+                const maximumDisplacement =
+                    initialVelocity * initialVelocity / (2 * gravity);
+
+                const currentHeight =
+                    (displacement / maximumDisplacement) * maxHeight;
+
+                const currentY = bottomY - currentHeight;
+
+                motionBall.style.transform =
+                    `translate(-50%, 0) translate(${centerX - width / 2}px, ${currentY}px)`;
+
+                readoutLeftLabel.textContent = "VELOCITY";
+                readoutLeftValue.textContent =
+                    `${velocity >= 0 ? "+" : ""}${velocity.toFixed(1)} m/s`;
+
+                readoutRightLabel.textContent = "ACCELERATION";
+                readoutRightValue.textContent = "-9.8 m/s²";
+
+                if (Math.abs(velocity) < 0.2) {
+                    readoutLeftValue.style.color = "var(--amber)";
+                } else {
+                    readoutLeftValue.style.color = "var(--text)";
+                }
+
+                if (progress < 1) {
+                    animationFrame = requestAnimationFrame(animateVertical);
+                } else {
+                    readoutLeftValue.style.color = "var(--text)";
+
+                    finishSimulation(currentRun);
+                }
+            }
+
+            animationFrame = requestAnimationFrame(animateVertical);
+        }
+
+        function startPendulumSimulation(currentRun) {
+            simulationLabel.style.top = "48px";
+            simulationLabel.textContent =
+                "SIMPLE PENDULUM · SMALL-ANGLE APPROXIMATION";
+
+            simulationElements.innerHTML = `
+                <div class="pendulum-container pendulum-left" id="heavyPendulum">
+                    <div class="pendulum-title">HEAVY BOB</div>
+                    <div class="pendulum-pivot"></div>
+                    <div class="pendulum-string">
+                        <div class="pendulum-bob"></div>
+                    </div>
+                </div>
+
+                <div class="pendulum-container pendulum-right pendulum-light" id="lightPendulum">
+                    <div class="pendulum-title">LIGHT BOB</div>
+                    <div class="pendulum-pivot"></div>
+                    <div class="pendulum-string">
+                        <div class="pendulum-bob"></div>
+                    </div>
+                </div>
+
+                <div class="pendulum-base"></div>
+            `;
+
+            const heavyPendulum = document.getElementById("heavyPendulum");
+            const lightPendulum = document.getElementById("lightPendulum");
+
+            const heavyString = heavyPendulum.querySelector(".pendulum-string");
+            const lightString = lightPendulum.querySelector(".pendulum-string");
+
+            const length = 1;
+            const gravity = 9.8;
+
+            const period = 2 * Math.PI * Math.sqrt(length / gravity);
+
+            const angularFrequency = 2 * Math.PI / period;
+
+            const amplitude = 18;
+            const duration = 7000;
+
+            simulationStart = performance.now();
+
+            readoutLeftLabel.textContent = "HEAVY PERIOD";
+            readoutLeftValue.textContent = `${period.toFixed(2)} s`;
+
+            readoutRightLabel.textContent = "LIGHT PERIOD";
+            readoutRightValue.textContent = `${period.toFixed(2)} s`;
+
+            function animatePendulums(timestamp) {
+                if (currentRun !== simulationRun) return;
+
+                const elapsed = (timestamp - simulationStart) / 1000;
+
+                const angle =
+                    amplitude * Math.cos(angularFrequency * elapsed);
+
+                heavyString.style.transform =
+                    `rotate(${angle}deg)`;
+
+                lightString.style.transform =
+                    `rotate(${angle}deg)`;
+
+                if (timestamp - simulationStart < duration) {
+                    animationFrame = requestAnimationFrame(animatePendulums);
+                } else {
+                    finishSimulation(currentRun);
+                }
+            }
+
+            animationFrame = requestAnimationFrame(animatePendulums);
+        }
+
+        function finishSimulation(currentRun) {
+            if (currentRun !== simulationRun) return;
+
+            cancelAnimationFrame(animationFrame);
+
+            simulationComplete = true;
+
+            const myth = myths[currentMyth];
+
+            believedText.textContent = myth.believed;
+            truthText.textContent = myth.truth;
+            takeawayText.textContent = myth.takeaway;
+
+            explanation.classList.remove("hidden");
+
+            replayButton.classList.remove("hidden");
+
+            primaryButton.disabled = false;
+
+            if (currentMyth < myths.length - 1) {
+                primaryButton.textContent = "Next myth";
+            } else {
+                primaryButton.textContent = "See my result";
+            }
+        }
+
+        function replaySimulation() {
+            if (!isLocked) return;
+
+            simulationComplete = false;
+
+            startSimulation();
+        }
+
+        function nextMyth() {
+            if (!simulationComplete) return;
+
+            if (currentMyth < myths.length - 1) {
+                currentMyth++;
+
+                showMyth();
+            } else {
+                showFinalScreen();
+            }
+        }
+
+        function showFinalScreen() {
+            cancelAnimationFrame(animationFrame);
+
+            gameScreen.classList.add("hidden");
+            finalScreen.classList.add("active");
+
+            const missed = myths.length - score;
+
+            const scoreTitles = [
+                "Fresh Start",
+                "Curious Mind",
+                "Sharp Thinker",
+                "Myth Buster"
+            ];
+
+            finalHeading.textContent =
+                `You fell for ${missed} of 3 myths`;
+
+            finalScoreTitle.textContent = scoreTitles[score];
+
+            resultList.innerHTML = "";
+
+            myths.forEach(function(myth, index) {
+                const result = lastResults[index];
+
+                const row = document.createElement("div");
+                row.className = "result-row";
+
+                const name = document.createElement("span");
+                name.textContent = `Myth ${myth.id} · ${myth.question}`;
+
+                const mark = document.createElement("strong");
+
+                if (result && result.correct) {
+                    mark.textContent = "✓";
+                    mark.className = "correct-mark";
+                } else {
+                    mark.textContent = "✗";
+                    mark.className = "wrong-mark";
+                }
+
+                row.appendChild(name);
+                row.appendChild(mark);
+
+                resultList.appendChild(row);
+            });
+        }
+
+        function drawResultCard() {
+            const canvas = document.createElement("canvas");
+
+            canvas.width = 1080;
+            canvas.height = 1350;
+
+            const context = canvas.getContext("2d");
+
+            context.fillStyle = "#0b0d10";
+            context.fillRect(0, 0, canvas.width, canvas.height);
+
+            context.fillStyle = "#14171c";
+            context.beginPath();
+            context.roundRect(45, 45, 990, 1260, 30);
+            context.fill();
+
+            context.strokeStyle = "#242932";
+            context.lineWidth = 2;
+            context.stroke();
+
+            context.fillStyle = "#ffb020";
+            context.beginPath();
+            context.arc(470, 150, 18, 0, Math.PI * 2);
+            context.fill();
+
+            context.fillStyle = "#19c6b0";
+            context.beginPath();
+            context.arc(500, 150, 18, 0, Math.PI * 2);
+            context.fill();
+
+            context.textAlign = "center";
+
+            context.fillStyle = "#19c6b0";
+            context.font = "600 22px system-ui, Arial";
+            context.fillText("STUDY", 540, 225);
+
+            context.fillStyle = "#f2f4f7";
+            context.font = "600 45px system-ui, Arial";
+            context.fillText("Study Misconception Solver", 540, 295);
+
+            context.fillStyle = "#9aa4b2";
+            context.font = "22px system-ui, Arial";
+            context.fillText("YOUR RESULT", 540, 390);
+
+            context.fillStyle = "#19c6b0";
+            context.font = "600 145px system-ui, Arial";
+            context.fillText(`${score}/3`, 540, 570);
+
+            const scoreTitles = [
+                "Fresh Start",
+                "Curious Mind",
+                "Sharp Thinker",
+                "Myth Buster"
+            ];
+
+            context.fillStyle = "#f2f4f7";
+            context.font = "600 36px system-ui, Arial";
+            context.fillText(scoreTitles[score], 540, 645);
+
+            context.fillStyle = "#9aa4b2";
+            context.font = "22px system-ui, Arial";
+            context.fillText(`You fell for ${3 - score} of 3 myths`, 540, 705);
+
+            context.textAlign = "left";
+
+            context.strokeStyle = "#242932";
+            context.lineWidth = 2;
+
+            context.beginPath();
+            context.moveTo(120, 770);
+            context.lineTo(960, 770);
+            context.stroke();
+
+            myths.forEach(function(myth, index) {
+                const result = lastResults[index];
+
+                const y = 850 + index * 105;
+
+                context.fillStyle = "#9aa4b2";
+                context.font = "24px system-ui, Arial";
+
+                context.fillText(`Myth ${myth.id}`, 135, y);
+
+                context.textAlign = "right";
+
+                if (result && result.correct) {
+                    context.fillStyle = "#19c6b0";
+                    context.font = "600 34px system-ui, Arial";
+                    context.fillText("✓", 940, y);
+                } else {
+                    context.fillStyle = "#ffb020";
+                    context.font = "600 34px system-ui, Arial";
+                    context.fillText("✗", 940, y);
+                }
+
+                context.textAlign = "left";
+
+                context.strokeStyle = "#242932";
+                context.beginPath();
+                context.moveTo(120, y + 35);
+                context.lineTo(960, y + 35);
+                context.stroke();
+            });
+
+            context.textAlign = "center";
+
+            context.fillStyle = "#19c6b0";
+            context.font = "600 25px system-ui, Arial";
+            context.fillText("Predict it. Watch it. Unlearn it.", 540, 1190);
+
+            context.fillStyle = "#9aa4b2";
+            context.font = "20px system-ui, Arial";
+            context.fillText("STUDY MISCONCEPTION SOLVER", 540, 1240);
+
+            canvas.toBlob(function(blob) {
+                if (!blob) return;
+
+                const url = URL.createObjectURL(blob);
+
+                const link = document.createElement("a");
+
+                link.href = url;
+                link.download = "study-misconception-solver-result.png";
+
+                document.body.appendChild(link);
+
+                link.click();
+
+                document.body.removeChild(link);
+
+                setTimeout(function() {
+                    URL.revokeObjectURL(url);
+                }, 1000);
+
+            }, "image/png");
+        }
+
+        function handleKeyboard(event) {
+            if (gameScreen.classList.contains("hidden")) return;
+
+            if (event.target.tagName === "BUTTON" &&
+                event.key !== "Enter" &&
+                event.key !== " ") {
+                if (["1", "2", "3"].includes(event.key)) {
+                    event.preventDefault();
+                }
+            }
+
+            if (["1", "2", "3"].includes(event.key)) {
+                if (!isLocked) {
+                    selectAnswer(Number(event.key) - 1);
+                }
+            }
+
+            if (event.key === "Enter") {
+                if (!isLocked && selectedAnswer !== -1) {
+                    lockAnswer();
+                } else if (simulationComplete) {
+                    nextMyth();
+                }
+            }
+        }
+
+        function handleResize() {
+            clearTimeout(resizeTimeout);
+
+            resizeTimeout = setTimeout(function() {
+                if (isLocked && !simulationComplete) {
+                    startSimulation();
+                }
+            }, 150);
+        }
+
+        primaryButton.addEventListener("click", function(event) {
+            if (!isLocked) {
+                lockAnswer();
+            } else if (simulationComplete) {
+                nextMyth();
+            }
+        });
+
+        replayButton.addEventListener("click", function(event) {
+            replaySimulation();
+        });
+
+        downloadButton.addEventListener("click", function(event) {
+            drawResultCard();
+        });
+
+        playAgainButton.addEventListener("click", function(event) {
+            initializeGame();
+        });
+
+        window.addEventListener("keydown", function(event) {
+            handleKeyboard(event);
+        });
+
+        window.addEventListener("resize", function(event) {
+            handleResize();
+        });
+
+        initializeGame();
+    </script>
+
+</body>
+
+</html>
