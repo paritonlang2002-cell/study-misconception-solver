@@ -32,9 +32,7 @@ The simulation demonstrates both pendulums oscillating together and displays the
 
 For small-angle oscillations, the period of a simple pendulum is given by:
 
-\[
-T = 2\pi\sqrt{\frac{L}{g}}
-\]
+$T = 2\pi\sqrt{\frac{L}{g}}$
 
 As we can see from the equation, the mass of the pendulum bob does not appear in the expression. Therefore, for equal lengths and small oscillations, both pendulums have the same period.
 
